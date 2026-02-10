@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Progress Tracker</title>
+
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --done: #22c55e;
+      --current: #3b82f6;
+    }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+
+    .container {
+      background: var(--card);
+      padding: 32px 36px;
+      border-radius: 14px;
+      width: 95%;
+      max-width: 900px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+
+    h2 {
+      margin: 0 0 20px 0;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .steps {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      margin: 30px 0 10px;
+    }
+
+    .steps::before {
+      content: "";
+      position: absolute;
+      top: 22px;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--line);
+      z-index: 0;
+    }
+
+    .step {
+      text-align: center;
+      z-index: 1;
+      width: 20%;
+      cursor: default;
+    }
+
+    .circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--line);
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .completed .circle {
+      background: var(--done);
+      color: white;
+    }
+
+    .current .circle {
+      background: var(--current);
+      color: white;
+      box-shadow: 0 0 0 6px rgba(59,130,246,0.15);
+    }
+
+    .label {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .progress-bar {
+      height: 10px;
+      border-radius: 10px;
+      background: var(--line);
+      overflow: hidden;
+      margin-top: 25px;
+    }
+
+    .progress {
+      height: 100%;
+      background: linear-gradient(90deg, var(--done), var(--current));
+      width: 0;
+      transition: 0.3s;
+    }
+
+    .percent {
+      text-align: right;
+      font-size: 14px;
+      margin-top: 6px;
+      color: var(--muted);
+    }
+
+    .updated {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>Live Project Progress</h2>
+
+  <div class="steps" id="steps"></div>
+
+  <div class="progress-bar">
+    <div class="progress" id="progress"></div>
+  </div>
+
+  <div class="percent" id="percent">0%</div>
+  <div class="updated" id="updated">Loading...</div>
+</div>
+
+<script>
+// ================= CONFIG =================
+
+const STEPS = [
+  "Requirement",
+  "Design",
+  "Development",
+  "Testing",
+  "Release"
+];
+
+const API_URL = "https://script.google.com/a/macros/hudl.com/s/AKfycbwGiX6c597KyEYuUHwmKuODxs1fr_yECIA6mwjwW5h4__IzrHgGBp_CAdYI0Snt1DNV/exec";
+
+// =========================================
+
+let currentStep = 0;
+
+function render(updatedAt, updatedBy) {
+  const container = document.getElementById('steps');
+  container.innerHTML = "";
+
+  STEPS.forEach((label, i) => {
+    const step = document.createElement('div');
+    step.className = 'step';
+
+    if (i < currentStep) step.classList.add('completed');
+    if (i === currentStep) step.classList.add('current');
+
+    step.innerHTML = `<div class="circle">${i+1}</div><div class="label">${label}</div>`;
+
+    container.appendChild(step);
+  });
+
+  const percent = Math.round((currentStep / (STEPS.length - 1)) * 100);
+  document.getElementById('progress').style.width = percent + "%";
+  document.getElementById('percent').innerText = percent + "% completed";
+
+  document.getElementById("updated").innerText =
+    `Last updated by ${updatedBy || "-"} at ${updatedAt || "-"}`;
+}
+
+async function fetchStatus() {
+  try {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+
+    currentStep = parseInt(data.current_step) - 1;
+
+    render(data.updated_at, data.updated_by);
+
+  } catch (err) {
+    console.error("Fetch failed", err);
+  }
+}
+
+setInterval(fetchStatus, 5000);
+fetchStatus();
+
+</script>
+
+</body>
+</html>
